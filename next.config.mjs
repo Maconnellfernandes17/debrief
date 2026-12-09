@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { NEXT_PUBLIC_ASSET_V: String(Date.now()) }, // new file addresses on every deploy, so phones pick up updates
   serverExternalPackages: ['@electric-sql/pglite'],
   poweredByHeader: false,
   async headers() {
