@@ -190,13 +190,28 @@
   }
   function tts() {
     if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return null;
+    var gen = 0;
     return {
       speak: function (text) {
+        var mine = ++gen;
         return new Promise(function (res) {
-          try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(text)); u.onend = res; u.onerror = res; speechSynthesis.speak(u); } catch (e) { res(); }
+          try {
+            speechSynthesis.cancel();
+            // Phones and Bluetooth speakers take a moment to wake up and clip the first words.
+            // A silent lead-in utterance wakes the audio first; the real text follows it.
+            var warm = new SpeechSynthesisUtterance(' . ');
+            warm.volume = 0; warm.rate = 1;
+            speechSynthesis.speak(warm);
+            setTimeout(function () {
+              if (mine !== gen) { res(); return; }
+              var u = new SpeechSynthesisUtterance(String(text));
+              u.rate = 0.97; u.onend = res; u.onerror = res;
+              speechSynthesis.speak(u);
+            }, 250);
+          } catch (e) { res(); }
         });
       },
-      stop: function () { try { speechSynthesis.cancel(); } catch (e) {} return Promise.resolve(); }
+      stop: function () { gen++; try { speechSynthesis.cancel(); } catch (e) {} return Promise.resolve(); }
     };
   }
   var downloads = {
